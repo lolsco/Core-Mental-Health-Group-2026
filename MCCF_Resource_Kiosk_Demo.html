@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a5f7a">
+<title>Bridging the Gap — MCCF Resource Kiosk</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --primary: #1a5f7a;
+    --primary-dark: #134155;
+    --accent: #c9a961;
+    --accent-warm: #d4af6e;
+    --bg: #f7f5f0;
+    --card: #ffffff;
+    --text: #1d2d3e;
+    --text-soft: #5a6b7d;
+    --success: #2d6a4f;
+    --danger: #9d2235;
+    --border: #e3dfd5;
+    --shadow: 0 4px 16px rgba(26, 95, 122, 0.08);
+    --shadow-lg: 0 8px 32px rgba(26, 95, 122, 0.14);
+  }
+  html, body {
+    height: 100%;
+    overflow-x: hidden;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    font-size: 17px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app {
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    background: var(--bg);
+    position: relative;
+    box-shadow: 0 0 40px rgba(0,0,0,0.08);
+  }
+
+  /* Header */
+  .header {
+    background: var(--primary);
+    color: white;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+  }
+  .header-title {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    opacity: 0.95;
+  }
+  .header-controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .lang-toggle {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: white;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .lang-toggle:hover, .lang-toggle:active { background: rgba(255,255,255,0.25); }
+  .text-size-toggle {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: white;
+    width: 36px;
+    height: 32px;
+    border-radius: 18px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Screen container */
+  .screen {
+    padding: 24px 20px 40px;
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+  .screen.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Welcome screen */
+  .welcome {
+    text-align: center;
+    padding: 40px 20px;
+  }
+  .welcome-icon {
+    width: 88px;
+    height: 88px;
+    margin: 0 auto 24px;
+    background: var(--primary);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    box-shadow: var(--shadow-lg);
+  }
+  .welcome h1 {
+    font-size: 28px;
+    color: var(--primary);
+    margin-bottom: 12px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .welcome .subtitle {
+    font-size: 16px;
+    color: var(--text-soft);
+    margin-bottom: 32px;
+    padding: 0 10px;
+  }
+  .lang-select-label {
+    font-size: 14px;
+    color: var(--text-soft);
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    margin-bottom: 16px;
+    font-weight: 600;
+  }
+  .lang-buttons {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  .lang-btn {
+    flex: 1;
+    padding: 18px;
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: var(--shadow);
+  }
+  .lang-btn:hover, .lang-btn:active {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: white;
+    transform: translateY(-2px);
+  }
+  .privacy-note {
+    background: rgba(45, 106, 79, 0.08);
+    border-left: 3px solid var(--success);
+    padding: 14px 16px;
+    border-radius: 6px;
+    font-size: 14px;
+    color: var(--text);
+    text-align: left;
+    margin-top: 20px;
+  }
+  .privacy-note strong { color: var(--success); }
+
+  /* Categories */
+  .screen-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 6px;
+  }
+  .screen-subtitle {
+    font-size: 15px;
+    color: var(--text-soft);
+    margin-bottom: 24px;
+  }
+  .category-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .category-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 14px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: var(--shadow);
+    min-height: 140px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+  .category-card:hover, .category-card:active {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--primary);
+  }
+  .category-icon {
+    width: 56px;
+    height: 56px;
+    background: var(--primary);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+    color: white;
+  }
+  .category-card[data-cat="mental_health"] .category-icon { background: #1a5f7a; }
+  .category-card[data-cat="housing"] .category-icon { background: #2d6a4f; }
+  .category-card[data-cat="reentry"] .category-icon { background: #6b3f6b; }
+  .category-card[data-cat="family"] .category-icon { background: #c75d3e; }
+  .category-card[data-cat="veterans"] .category-icon { background: #2c3e50; }
+  .category-card[data-cat="emergency"] .category-icon { background: #9d2235; }
+  .category-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.3;
+  }
+
+  /* Back bar */
+  .back-bar {
+    display: flex;
+    align-items: center;
+    margin-bottom: 16px;
+    gap: 12px;
+  }
+  .back-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--primary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: var(--shadow);
+  }
+  .back-btn:hover, .back-btn:active { background: var(--primary); color: white; }
+
+  /* Provider list */
+  .provider-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .provider-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: var(--shadow);
+  }
+  .provider-card:hover, .provider-card:active {
+    border-color: var(--primary);
+    transform: translateY(-2px);
+  }
+  .provider-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .provider-desc {
+    font-size: 14px;
+    color: var(--text-soft);
+    margin-bottom: 10px;
+    line-height: 1.4;
+  }
+  .provider-meta {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--text-soft);
+  }
+  .provider-meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .badge-24-7 {
+    background: var(--success);
+    color: white;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+  }
+  .badge-spanish {
+    background: var(--accent);
+    color: white;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+  }
+
+  /* Provider detail */
+  .detail-card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .detail-name {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+  .detail-desc {
+    font-size: 15px;
+    color: var(--text);
+    line-height: 1.6;
+    margin-bottom: 16px;
+  }
+  .detail-info {
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .info-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 14px;
+  }
+  .info-row .label {
+    font-weight: 600;
+    color: var(--text-soft);
+    min-width: 70px;
+  }
+  .info-row .value { color: var(--text); flex: 1; }
+
+  /* Action buttons */
+  .action-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .action-grid.full { grid-template-columns: 1fr; }
+  .action-btn {
+    padding: 16px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s;
+    text-decoration: none;
+    text-align: center;
+  }
+  .action-btn.primary {
+    background: var(--success);
+    color: white;
+    box-shadow: 0 4px 12px rgba(45, 106, 79, 0.25);
+  }
+  .action-btn.primary:hover, .action-btn.primary:active {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(45, 106, 79, 0.35);
+  }
+  .action-btn.secondary {
+    background: var(--card);
+    color: var(--primary);
+    border: 2px solid var(--primary);
+  }
+  .action-btn.secondary:hover, .action-btn.secondary:active {
+    background: var(--primary);
+    color: white;
+  }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    padding: 24px 20px;
+    color: var(--text-soft);
+    font-size: 12px;
+    border-top: 1px solid var(--border);
+    margin-top: 20px;
+  }
+  .footer strong { color: var(--primary); }
+  .demo-banner {
+    background: var(--accent);
+    color: white;
+    text-align: center;
+    padding: 6px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* Emergency button */
+  .emergency-bar {
+    background: var(--danger);
+    color: white;
+    padding: 12px 20px;
+    text-align: center;
+    cursor: pointer;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 15px;
+  }
+  .emergency-bar:hover, .emergency-bar:active { background: #7a1a2a; }
+
+  /* Text size states */
+  body.text-large { font-size: 19px; }
+  body.text-large .screen-title { font-size: 24px; }
+  body.text-large .welcome h1 { font-size: 30px; }
+  body.text-large .category-label { font-size: 16px; }
+  body.text-large .provider-name { font-size: 18px; }
+  body.text-large .detail-name { font-size: 24px; }
+
+  body.text-xlarge { font-size: 21px; }
+  body.text-xlarge .screen-title { font-size: 26px; }
+  body.text-xlarge .welcome h1 { font-size: 32px; }
+  body.text-xlarge .category-label { font-size: 18px; }
+  body.text-xlarge .provider-name { font-size: 20px; }
+  body.text-xlarge .detail-name { font-size: 26px; }
+
+  /* Print-friendly handout */
+  @media print {
+    .header, .back-bar, .action-grid, .demo-banner, .emergency-bar { display: none !important; }
+    body { background: white; }
+    .screen { display: block !important; padding: 0; }
+    .detail-card { box-shadow: none; border: 1px solid #ccc; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="demo-banner" id="demoBanner">Demonstration Prototype — Sample Resources Only</div>
+
+  <header class="header">
+    <div class="header-title" id="appTitle">Resource Kiosk</div>
+    <div class="header-controls">
+      <button class="text-size-toggle" onclick="cycleTextSize()" title="Adjust text size">A+</button>
+      <button class="lang-toggle" id="langToggle" onclick="toggleLanguage()">Español</button>
+    </div>
+  </header>
+
+  <div class="emergency-bar" onclick="showEmergency()">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L1 21h22L12 2zm0 6l7.5 13h-15L12 8zm-1 4v4h2v-4h-2zm0 5v2h2v-2h-2z"/></svg>
+    <span id="emergencyLabel">In Crisis? Tap here for immediate help</span>
+  </div>
+
+  <!-- Welcome / Language screen -->
+  <section class="screen active" id="welcome">
+    <div class="welcome">
+      <div class="welcome-icon">
+        <svg width="44" height="44" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z" transform="rotate(180 12 12)"/><path d="M12 4a8 8 0 100 16 8 8 0 000-16zm1 13h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+      </div>
+      <h1 id="welcomeTitle">Welcome</h1>
+      <p class="subtitle" id="welcomeSubtitle">Connect with community resources. No login. No tracking. Free and confidential.</p>
+
+      <div class="lang-select-label" id="langSelectLabel">Select your language</div>
+      <div class="lang-buttons">
+        <button class="lang-btn" onclick="setLanguage('en'); showCategories();">English</button>
+        <button class="lang-btn" onclick="setLanguage('es'); showCategories();">Español</button>
+      </div>
+
+      <div class="privacy-note">
+        <strong id="privacyTitle">🔒 Private &amp; Anonymous.</strong>
+        <span id="privacyText"> This kiosk does not collect or share any personal information.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Categories screen -->
+  <section class="screen" id="categories">
+    <h2 class="screen-title" id="catTitle">How can we help today?</h2>
+    <p class="screen-subtitle" id="catSubtitle">Tap a category to see services</p>
+    <div class="category-grid">
+      <div class="category-card" data-cat="mental_health" onclick="showProviders('mental_health')">
+        <div class="category-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"/></svg>
+        </div>
+        <div class="category-label" data-en="Mental Health &amp; Counseling" data-es="Salud Mental y Consejería">Mental Health &amp; Counseling</div>
+      </div>
+      <div class="category-card" data-cat="housing" onclick="showProviders('housing')">
+        <div class="category-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        </div>
+        <div class="category-label" data-en="Housing &amp; Shelter" data-es="Vivienda y Refugio">Housing &amp; Shelter</div>
+      </div>
+      <div class="category-card" data-cat="reentry" onclick="showProviders('reentry')">
+        <div class="category-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5c-1.11 0-2 .9-2 2v4h2V5h14v14H5v-4H3v4c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
+        </div>
+        <div class="category-label" data-en="Reentry Services" data-es="Servicios de Reintegración">Reentry Services</div>
+      </div>
+      <div class="category-card" data-cat="family" onclick="showProviders('family')">
+        <div class="category-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M16 4c0-1.11.89-2 2-2s2 .89 2 2-.89 2-2 2-2-.89-2-2zm4 18v-6h2.5l-2.54-7.63A1.5 1.5 0 0 0 18.54 8h-1.08c-.66 0-1.25.41-1.48 1.03L14.5 13H12V9c0-1.1-.9-2-2-2H6c-1.1 0-2 .9-2 2v4H2v9h2v-7h2v7h12zM7.5 6a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/></svg>
+        </div>
+        <div class="category-label" data-en="Family &amp; Children" data-es="Familia y Niños">Family &amp; Children</div>
+      </div>
+      <div class="category-card" data-cat="veterans" onclick="showProviders('veterans')">
+        <div class="category-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 6c1.4 0 2.5 1.1 2.5 2.5S13.4 12 12 12s-2.5-1.1-2.5-2.5S10.6 7 12 7zm0 13c-2.03-.5-3.86-1.7-5.2-3.4 1.36-1.36 3.2-2.1 5.2-2.1s3.84.74 5.2 2.1c-1.34 1.7-3.17 2.9-5.2 3.4z"/></svg>
+        </div>
+        <div class="category-label" data-en="Veterans Services" data-es="Servicios para Veteranos">Veterans Services</div>
+      </div>
+      <div class="category-card" data-cat="basic_needs" onclick="showProviders('basic_needs')">
+        <div class="category-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg>
+        </div>
+        <div class="category-label" data-en="Food &amp; Basic Needs" data-es="Comida y Necesidades Básicas">Food &amp; Basic Needs</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Provider list screen -->
+  <section class="screen" id="providers">
+    <div class="back-bar">
+      <button class="back-btn" onclick="showCategories()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        <span data-en="Back" data-es="Atrás">Back</span>
+      </button>
+    </div>
+    <h2 class="screen-title" id="providerListTitle"></h2>
+    <p class="screen-subtitle" id="providerListSubtitle"></p>
+    <div class="provider-list" id="providerList"></div>
+  </section>
+
+  <!-- Provider detail screen -->
+  <section class="screen" id="detail">
+    <div class="back-bar">
+      <button class="back-btn" onclick="goBackToProviders()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        <span data-en="Back" data-es="Atrás">Back</span>
+      </button>
+    </div>
+    <div class="detail-card" id="detailContent"></div>
+  </section>
+
+  <footer class="footer">
+    <div><strong>Bridging the Gap</strong> — Leadership Montgomery CORE</div>
+    <div style="margin-top: 6px;" data-en="A concept partnership with Montgomery County DOCR" data-es="Una propuesta con MC DOCR">A concept partnership with Montgomery County DOCR</div>
+  </footer>
+</div>
+
+<script>
+let currentLang = 'en';
+let currentCategory = null;
+let textSizeLevel = 0;
+
+const i18n = {
+  appTitle:        { en: 'Resource Kiosk',                            es: 'Quiosco de Recursos' },
+  welcomeTitle:    { en: 'Welcome',                                   es: 'Bienvenido' },
+  welcomeSubtitle: { en: 'Connect with community resources. No login. No tracking. Free and confidential.',
+                     es: 'Conéctese con recursos comunitarios. Sin registro. Sin rastreo. Gratis y confidencial.' },
+  langSelectLabel: { en: 'Select your language',                      es: 'Seleccione su idioma' },
+  privacyTitle:    { en: '🔒 Private & Anonymous.',                   es: '🔒 Privado y Anónimo.' },
+  privacyText:     { en: ' This kiosk does not collect or share any personal information.',
+                     es: ' Este quiosco no recopila ni comparte información personal.' },
+  catTitle:        { en: 'How can we help today?',                    es: '¿Cómo le podemos ayudar hoy?' },
+  catSubtitle:     { en: 'Tap a category to see services',            es: 'Toque una categoría para ver servicios' },
+  emergencyLabel:  { en: 'In Crisis? Tap here for immediate help',    es: '¿En crisis? Toque aquí para ayuda inmediata' },
+  langToggle:      { en: 'Español',                                   es: 'English' },
+  demoBanner:      { en: 'Demonstration Prototype — Sample Resources Only',
+                     es: 'Prototipo de Demostración — Recursos de Muestra' },
+  callBtn:         { en: '📞 Call Now',                               es: '📞 Llamar Ahora' },
+  qrBtn:           { en: '📱 Take With You',                          es: '📱 Llevar Conmigo' },
+  printBtn:        { en: '🖨️ Print Handout',                          es: '🖨️ Imprimir Folleto' },
+  directionsBtn:   { en: '📍 Get Directions',                         es: '📍 Obtener Direcciones' },
+  labelHours:      { en: 'Hours',                                     es: 'Horario' },
+  labelPhone:      { en: 'Phone',                                     es: 'Teléfono' },
+  labelAddress:    { en: 'Address',                                   es: 'Dirección' },
+  labelLanguages:  { en: 'Languages',                                 es: 'Idiomas' },
+  labelEligible:   { en: 'Who It Serves',                             es: 'A Quién Sirve' },
+  badge247:        { en: '24/7',                                      es: '24/7' },
+  badgeSpanish:    { en: 'Español',                                   es: 'Español' },
+  emergencyMsg:    { en: 'If this is a life-threatening emergency, call 911 immediately.\n\nCrisis Lines:\n• 988 — Suicide & Crisis Lifeline\n• 240-777-4000 — MoCo Crisis Center (24/7)\n• Text "HOME" to 741741 — Crisis Text Line',
+                     es: 'Si es una emergencia que pone en peligro la vida, llame al 911 inmediatamente.\n\nLíneas de Crisis:\n• 988 — Línea de Suicidio y Crisis\n• 240-777-4000 — Centro de Crisis de MoCo (24/7)\n• Texto "HOME" al 741741 — Línea de Texto de Crisis' }
+};
+
+const categoryTitles = {
+  mental_health: { en: 'Mental Health & Counseling', es: 'Salud Mental y Consejería' },
+  housing:       { en: 'Housing & Shelter',          es: 'Vivienda y Refugio' },
+  reentry:       { en: 'Reentry Services',           es: 'Servicios de Reintegración' },
+  family:        { en: 'Family & Children',          es: 'Familia y Niños' },
+  veterans:      { en: 'Veterans Services',          es: 'Servicios para Veteranos' },
+  basic_needs:   { en: 'Food & Basic Needs',         es: 'Comida y Necesidades Básicas' }
+};
+
+const categorySubtitles = {
+  mental_health: { en: 'Counseling, crisis support, and recovery services', es: 'Consejería, apoyo en crisis y servicios de recuperación' },
+  housing:       { en: 'Shelter, transitional housing, and rental support', es: 'Refugio, vivienda de transición y apoyo de alquiler' },
+  reentry:       { en: 'Employment, training, and post-release support',    es: 'Empleo, capacitación y apoyo después del encarcelamiento' },
+  family:        { en: 'Support for children, parents, and families',       es: 'Apoyo para niños, padres y familias' },
+  veterans:      { en: 'Services for veterans and their families',          es: 'Servicios para veteranos y sus familias' },
+  basic_needs:   { en: 'Food assistance, clothing, and emergency supplies', es: 'Asistencia alimentaria, ropa y suministros de emergencia' }
+};
+
+const providers = {
+  mental_health: [
+    { id: 'mc_crisis', name: { en: 'Montgomery County Crisis Center', es: 'Centro de Crisis del Condado de Montgomery' },
+      desc: { en: '24/7 crisis intervention, mental health support, and mobile crisis outreach.', es: 'Intervención de crisis 24/7, apoyo de salud mental y servicios móviles de crisis.' },
+      phone: '240-777-4000', hours: { en: '24 hours, every day', es: '24 horas, todos los días' },
+      address: '1301 Piccard Drive, Rockville, MD', languages: { en: 'English, Spanish', es: 'Inglés, Español' },
+      eligible: { en: 'Anyone in crisis, all ages', es: 'Cualquier persona en crisis, todas las edades' },
+      badges: ['247', 'es'] },
+    { id: 'lifeline', name: { en: '988 Suicide & Crisis Lifeline', es: 'Línea 988 de Suicidio y Crisis' },
+      desc: { en: 'Free, confidential support for anyone in distress. Call, text, or chat 988.', es: 'Apoyo gratuito y confidencial para cualquier persona en angustia. Llame, envíe mensajes o chatee al 988.' },
+      phone: '988', hours: { en: '24 hours, every day', es: '24 horas, todos los días' },
+      address: { en: 'Nationwide service', es: 'Servicio nacional' }, languages: { en: 'English, Spanish, 240+ via interpreter', es: 'Inglés, Español, 240+ vía intérprete' },
+      eligible: { en: 'Anyone in emotional distress', es: 'Cualquier persona en angustia emocional' },
+      badges: ['247', 'es'] },
+    { id: 'everymind', name: { en: 'EveryMind', es: 'EveryMind' },
+      desc: { en: 'Counseling, youth services, and family support for residents of all ages.', es: 'Consejería, servicios para jóvenes y apoyo familiar para residentes de todas las edades.' },
+      phone: '301-424-0656', hours: { en: 'Mon–Fri, 9 AM – 5 PM', es: 'Lun–Vie, 9 AM – 5 PM' },
+      address: '1000 Twinbrook Parkway, Rockville, MD', languages: { en: 'English, Spanish', es: 'Inglés, Español' },
+      eligible: { en: 'All Montgomery County residents', es: 'Todos los residentes del Condado de Montgomery' },
+      badges: ['es'] },
+    { id: 'cornerstone', name: { en: 'Cornerstone Montgomery', es: 'Cornerstone Montgomery' },
+      desc: { en: 'Mental health, substance use treatment, and supportive housing services.', es: 'Salud mental, tratamiento de abuso de sustancias y vivienda de apoyo.' },
+      phone: '301-738-2255', hours: { en: 'Mon–Fri, 8 AM – 6 PM', es: 'Lun–Vie, 8 AM – 6 PM' },
+      address: '7700 Wisconsin Avenue, Bethesda, MD', languages: { en: 'English, Spanish', es: 'Inglés, Español' },
+      eligible: { en: 'Adults with mental health or substance use needs', es: 'Adultos con necesidades de salud mental o uso de sustancias' },
+      badges: ['es'] }
+  ],
+  housing: [
+    { id: 'mc_coalition', name: { en: 'Montgomery County Coalition for the Homeless', es: 'Coalición de Personas sin Hogar' },
+      desc: { en: 'Emergency shelter, transitional housing, and rapid rehousing programs.', es: 'Refugio de emergencia, vivienda de transición y programas de re-vivienda rápida.' },
+      phone: '301-217-0314', hours: { en: 'Mon–Fri, 9 AM – 5 PM (shelter intake 24/7)', es: 'Lun–Vie, 9 AM – 5 PM (admisión al refugio 24/7)' },
+      address: '600A East Gude Drive, Rockville, MD', languages: { en: 'English, Spanish', es: 'Inglés, Español' },
+      eligible: { en: 'Individuals and families experiencing homelessness', es: 'Individuos y familias sin hogar' },
+      badges: ['es'] },
+    { id: 'bethesda_cares', name: { en: 'Bethesda Cares', es: 'Bethesda Cares' },
+      desc: { en: 'Street outreach, case management, and supportive housing for chronic homelessness.', es: 'Servicios callejeros, manejo de casos y vivienda de apoyo para personas sin hogar.' },
+      phone: '301-907-9244', hours: { en: 'Mon–Fri, 8 AM – 5 PM', es: 'Lun–Vie, 8 AM – 5 PM' },
+      address: '7728 Woodmont Avenue, Bethesda, MD', languages: { en: 'English, Spanish', es: 'Inglés, Español' },
+      eligible: { en: 'Adults experiencing homelessness', es: 'Adultos sin hogar' },
+      badges: ['es'] },
+    { id: 'interfaith', name: { en: 'Interfaith Works', es: 'Interfaith Works' },
+      desc: { en: 'Women\'s shelter, clothing center, and vocational services.', es: 'Refugio para mujeres, centro de ropa y servicios vocacionales.' },
+      phone: '301-762-8682', hours: { en: 'Mon–Fri, 9 AM – 5 PM', es: 'Lun–Vie, 9 AM – 5 PM' },
+      address: '751 Twinbrook Parkway, Rockville, MD', languages: { en: 'English, Spanish, Amharic', es: 'Inglés, Español, Amárico' },
+      eligible: { en: 'Women and families', es: 'Mujeres y familias' },
+      badges: ['es'] },
+    { id: 'dhs_housing', name: { en: 'MC HHS Housing Stabilization', es: 'Estabilización de Vivienda HHS' },
+      desc: { en: 'Rental assistance, eviction prevention, and housing navigation. Call MC311.', es: 'Asistencia de alquiler, prevención de desalojo y navegación de vivienda. Llame a MC311.' },
+      phone: '311', hours: { en: 'Mon–Fri, 7 AM – 7 PM', es: 'Lun–Vie, 7 AM – 7 PM' },
+      address: { en: 'Multiple locations countywide', es: 'Múltiples ubicaciones en el condado' }, languages: { en: 'English, Spanish, and more', es: 'Inglés, Español y más' },
+      eligible: { en: 'Montgomery County residents', es: 'Residentes del Condado de Montgomery' },
+      badges: ['es'] }
+  ],
+  reentry: [
+    { id: 'pre_release', name: { en: 'MC Pre-Release & Reentry Services', es: 'Servicios de Pre-Liberación y Reintegración' },
+      desc: { en: 'Transitional support, employment readiness, and community connection for individuals returning from incarceration.', es: 'Apoyo de transición, preparación para empleo y conexión comunitaria para personas que regresan del encarcelamiento.' },
+      phone: '240-777-9700', hours: { en: 'Mon–Fri, 8 AM – 4 PM', es: 'Lun–Vie, 8 AM – 4 PM' },
+      address: '11651 Nebel Street, Rockville, MD', languages: { en: 'English, Spanish', es: 'Inglés, Español' },
+      eligible: { en: 'Individuals returning from incarceration', es: 'Personas que regresan del encarcelamiento' },
+      badges: ['es'] },
+    { id: 'goodwill', name: { en: 'Goodwill Greater Washington', es: 'Goodwill Greater Washington' },
+      desc: { en: 'Job training, career coaching, and second-chance employment programs.', es: 'Capacitación laboral, asesoría de carrera y programas de empleo de segunda oportunidad.' },
+      phone: '202-715-2600', hours: { en: 'Mon–Fri, 9 AM – 5 PM', es: 'Lun–Vie, 9 AM – 5 PM' },
+      address: '7700 Old Georgetown Road, Bethesda, MD', languages: { en: 'English, Spanish', es: 'Inglés, Español' },
+      eligible: { en: 'Adults seeking employment', es: 'Adultos buscando empleo' },
+      badges: ['es'] },
+    { id: 'mc_workforce', name: { en: 'Montgomery College Workforce Development', es: 'Desarrollo Laboral de Montgomery College' },
+      desc: { en: 'Free and low-cost workforce training, GED prep, and ESL classes.', es: 'Capacitación laboral gratuita y de bajo costo, preparación para GED y clases de ESL.' },
+      phone: '240-567-5188', hours: { en: 'Mon–Fri, 8 AM – 8 PM', es: 'Lun–Vie, 8 AM – 8 PM' },
+      address: '51 Mannakee Street, Rockville, MD', languages: { en: 'English, Spanish', es: 'Inglés, Español' },
+      eligible: { en: 'Adults 18+, no diploma required for many programs', es: 'Adultos 18+, no se requiere diploma para muchos programas' },
+      badges: ['es'] }
+  ],
+  family: [
+    { id: 'mc311_family', name: { en: 'MC HHS Family Services', es: 'Servicios Familiares HHS' },
+      desc: { en: 'Family support, parenting resources, child welfare, and case management. Dial 311.', es: 'Apoyo familiar, recursos para padres, bienestar infantil y manejo de casos. Llame al 311.' },
+      phone: '311', hours: { en: 'Mon–Fri, 7 AM – 7 PM', es: 'Lun–Vie, 7 AM – 7 PM' },
+      address: { en: 'Multiple locations countywide', es: 'Múltiples ubicaciones en el condado' }, languages: { en: 'English, Spanish, and more', es: 'Inglés, Español y más' },
+      eligible: { en: 'All Montgomery County families', es: 'Todas las familias del Condado de Montgomery' },
+      badges: ['es'] },
+    { id: 'linkages', name: { en: 'Linkages to Learning', es: 'Linkages to Learning' },
+      desc: { en: 'School-based services connecting children and families with health, mental health, and social supports.', es: 'Servicios escolares que conectan a niños y familias con apoyo de salud, salud mental y social.' },
+      phone: '240-777-1750', hours: { en: 'Mon–Fri, 8 AM – 5 PM', es: 'Lun–Vie, 8 AM – 5 PM' },
+      address: { en: 'Multiple school-based sites', es: 'Múltiples sitios escolares' }, languages: { en: 'English, Spanish', es: 'Inglés, Español' },
+      eligible: { en: 'Students at participating MCPS schools and their families', es: 'Estudiantes en escuelas MCPS participantes y sus familias' },
+      badges: ['es'] },
+    { id: 'cc_resource', name: { en: 'Child Care Resource & Referral', es: 'Referencia de Cuidado Infantil' },
+      desc: { en: 'Help finding licensed child care and applying for subsidies.', es: 'Ayuda para encontrar cuidado infantil con licencia y solicitar subsidios.' },
+      phone: '240-777-3060', hours: { en: 'Mon–Fri, 8 AM – 5 PM', es: 'Lun–Vie, 8 AM – 5 PM' },
+      address: '401 Hungerford Drive, Rockville, MD', languages: { en: 'English, Spanish', es: 'Inglés, Español' },
+      eligible: { en: 'Families with children 0–12', es: 'Familias con niños de 0 a 12 años' },
+      badges: ['es'] }
+  ],
+  veterans: [
+    { id: 'mc_vets', name: { en: 'MC Office of Veterans Affairs', es: 'Oficina de Asuntos de Veteranos' },
+      desc: { en: 'Benefits navigation, claims assistance, and connection to veteran-specific services.', es: 'Navegación de beneficios, asistencia con reclamos y conexión a servicios para veteranos.' },
+      phone: '240-777-2839', hours: { en: 'Mon–Fri, 8:30 AM – 4:30 PM', es: 'Lun–Vie, 8:30 AM – 4:30 PM' },
+      address: '1301 Piccard Drive, Rockville, MD', languages: { en: 'English', es: 'Inglés' },
+      eligible: { en: 'Veterans and their families', es: 'Veteranos y sus familias' },
+      badges: [] },
+    { id: 'va_crisis', name: { en: 'Veterans Crisis Line', es: 'Línea de Crisis para Veteranos' },
+      desc: { en: 'Confidential crisis support for veterans. Call 988, then press 1.', es: 'Apoyo confidencial de crisis para veteranos. Llame al 988 y presione 1.' },
+      phone: '988', hours: { en: '24 hours, every day', es: '24 horas, todos los días' },
+      address: { en: 'Nationwide service', es: 'Servicio nacional' }, languages: { en: 'English, Spanish', es: 'Inglés, Español' },
+      eligible: { en: 'Veterans, service members, and their families', es: 'Veteranos, miembros del servicio y sus familias' },
+      badges: ['247', 'es'] },
+    { id: 'va_md', name: { en: 'VA Maryland Health Care', es: 'Atención Médica VA Maryland' },
+      desc: { en: 'Medical care, mental health, and benefits services through the VA system.', es: 'Atención médica, salud mental y servicios de beneficios a través del sistema VA.' },
+      phone: '410-605-7000', hours: { en: 'Mon–Fri, 8 AM – 4:30 PM', es: 'Lun–Vie, 8 AM – 4:30 PM' },
+      address: { en: 'Multiple Maryland locations', es: 'Múltiples ubicaciones en Maryland' }, languages: { en: 'English', es: 'Inglés' },
+      eligible: { en: 'Enrolled veterans', es: 'Veteranos inscritos' },
+      badges: [] }
+  ],
+  basic_needs: [
+    { id: 'manna_food', name: { en: 'Manna Food Center', es: 'Centro de Alimentos Manna' },
+      desc: { en: 'Free food distribution and groceries for Montgomery County families.', es: 'Distribución gratuita de alimentos y comestibles para familias del Condado de Montgomery.' },
+      phone: '301-424-1130', hours: { en: 'Mon–Fri, varies by location', es: 'Lun–Vie, varía por ubicación' },
+      address: '12301 Old Columbia Pike, Silver Spring, MD', languages: { en: 'English, Spanish', es: 'Inglés, Español' },
+      eligible: { en: 'Montgomery County residents in need', es: 'Residentes del Condado de Montgomery en necesidad' },
+      badges: ['es'] },
+    { id: 'mc311_basic', name: { en: 'MC311 Information & Referral', es: 'MC311 Información y Referencia' },
+      desc: { en: 'One number for all county services. Dial 311 inside the county or 240-777-0311.', es: 'Un número para todos los servicios del condado. Marque 311 dentro del condado o 240-777-0311.' },
+      phone: '311', hours: { en: 'Mon–Fri, 7 AM – 7 PM', es: 'Lun–Vie, 7 AM – 7 PM' },
+      address: { en: 'Phone service countywide', es: 'Servicio telefónico en todo el condado' }, languages: { en: 'English, Spanish, and more', es: 'Inglés, Español y más' },
+      eligible: { en: 'All county residents', es: 'Todos los residentes del condado' },
+      badges: ['es'] },
+    { id: 'md_211', name: { en: 'Maryland 2-1-1', es: 'Maryland 2-1-1' },
+      desc: { en: 'Statewide info line for health, food, housing, and crisis services. Dial 211.', es: 'Línea estatal para servicios de salud, alimentos, vivienda y crisis. Marque 211.' },
+      phone: '211', hours: { en: '24 hours, every day', es: '24 horas, todos los días' },
+      address: { en: 'Statewide service', es: 'Servicio estatal' }, languages: { en: 'English, Spanish, 180+ via interpreter', es: 'Inglés, Español, 180+ vía intérprete' },
+      eligible: { en: 'Maryland residents', es: 'Residentes de Maryland' },
+      badges: ['247', 'es'] }
+  ]
+};
+
+function setLanguage(lang) {
+  currentLang = lang;
+  document.documentElement.lang = lang;
+  applyTranslations();
+}
+
+function toggleLanguage() {
+  setLanguage(currentLang === 'en' ? 'es' : 'en');
+  // Re-render current screen if needed
+  if (currentCategory) showProviders(currentCategory);
+}
+
+function applyTranslations() {
+  // Static text via i18n keys
+  Object.keys(i18n).forEach(key => {
+    const el = document.getElementById(key);
+    if (el && i18n[key][currentLang]) {
+      el.textContent = i18n[key][currentLang];
+    }
+  });
+  // data-en/data-es elements
+  document.querySelectorAll('[data-en]').forEach(el => {
+    const t = el.getAttribute('data-' + currentLang);
+    if (t) el.innerHTML = t;
+  });
+}
+
+function cycleTextSize() {
+  textSizeLevel = (textSizeLevel + 1) % 3;
+  document.body.classList.remove('text-large', 'text-xlarge');
+  if (textSizeLevel === 1) document.body.classList.add('text-large');
+  if (textSizeLevel === 2) document.body.classList.add('text-xlarge');
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function showCategories() {
+  applyTranslations();
+  showScreen('categories');
+}
+
+function showProviders(catKey) {
+  currentCategory = catKey;
+  document.getElementById('providerListTitle').textContent = categoryTitles[catKey][currentLang];
+  document.getElementById('providerListSubtitle').textContent = categorySubtitles[catKey][currentLang];
+
+  const list = document.getElementById('providerList');
+  list.innerHTML = '';
+  providers[catKey].forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'provider-card';
+    card.onclick = () => showDetail(catKey, p.id);
+    const badgeHtml = (p.badges || []).map(b => {
+      if (b === '247') return `<span class="badge-24-7">${i18n.badge247[currentLang]}</span>`;
+      if (b === 'es')  return `<span class="badge-spanish">${i18n.badgeSpanish[currentLang]}</span>`;
+      return '';
+    }).join(' ');
+    card.innerHTML = `
+      <div class="provider-name">${p.name[currentLang]}</div>
+      <div class="provider-desc">${p.desc[currentLang]}</div>
+      <div class="provider-meta">
+        ${badgeHtml}
+        <span>📞 ${p.phone}</span>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+  showScreen('providers');
+}
+
+function goBackToProviders() {
+  if (currentCategory) showProviders(currentCategory);
+  else showCategories();
+}
+
+function showDetail(catKey, providerId) {
+  const p = providers[catKey].find(x => x.id === providerId);
+  if (!p) return;
+  const addressDisplay = typeof p.address === 'string' ? p.address : p.address[currentLang];
+  const isPhoneOnly = typeof p.address !== 'string';
+  const hasMappable = typeof p.address === 'string';
+
+  const detail = document.getElementById('detailContent');
+  detail.innerHTML = `
+    <div class="detail-name">${p.name[currentLang]}</div>
+    <div class="detail-desc">${p.desc[currentLang]}</div>
+    <div class="detail-info">
+      <div class="info-row"><span class="label">${i18n.labelPhone[currentLang]}</span><span class="value"><strong>${p.phone}</strong></span></div>
+      <div class="info-row"><span class="label">${i18n.labelHours[currentLang]}</span><span class="value">${p.hours[currentLang]}</span></div>
+      <div class="info-row"><span class="label">${i18n.labelAddress[currentLang]}</span><span class="value">${addressDisplay}</span></div>
+      <div class="info-row"><span class="label">${i18n.labelLanguages[currentLang]}</span><span class="value">${p.languages[currentLang]}</span></div>
+      <div class="info-row"><span class="label">${i18n.labelEligible[currentLang]}</span><span class="value">${p.eligible[currentLang]}</span></div>
+    </div>
+    <div class="action-grid ${hasMappable ? '' : 'full'}">
+      <a href="tel:${p.phone.replace(/[^0-9]/g, '')}" class="action-btn primary">${i18n.callBtn[currentLang]}</a>
+      ${hasMappable ? `<a href="https://maps.google.com/?q=${encodeURIComponent(addressDisplay)}" target="_blank" rel="noopener" class="action-btn secondary">${i18n.directionsBtn[currentLang]}</a>` : ''}
+    </div>
+    <div class="action-grid full" style="margin-top: 8px;">
+      <button class="action-btn secondary" onclick="window.print()">${i18n.printBtn[currentLang]}</button>
+    </div>
+  `;
+  showScreen('detail');
+}
+
+function showEmergency() {
+  alert(i18n.emergencyMsg[currentLang]);
+}
+
+// Initial render
+applyTranslations();
+</script>
+</body>
+</html>
